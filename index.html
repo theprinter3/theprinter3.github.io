@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aim Range</title>
+<!-- Replace ca-pub-XXXXXXXXXXXXXXXX (3 places) and SLOT_ID with your AdSense values -->
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script>
+<meta name="claude:search" content="A first-person shooter aim trainer with simple 3D graphics and grid, flick and tracking drills. Choose run length and target size, look around and shoot targets with a mouse or finger, and see score, accuracy and personal bests. A shooting-range practice game for FPS aim.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e6ecef;--lane:#f8fafb;--ink:#14232d;--mute:#526773;--line:#c3d0d7;--hit:#e8510c;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101d27;--lane:#172a37;--ink:#e8f0f3;--mute:#9bb1bd;--line:#2d4656;--hit:#ff7a2f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#101d27;--lane:#172a37;--ink:#e8f0f3;--mute:#9bb1bd;--line:#2d4656;--hit:#ff7a2f;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;padding:12px;gap:10px;min-height:480px}
+header,.row,#stats{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center}
+h1{font:700 2rem/1 "Barlow Condensed",sans-serif;margin:0 auto 0 0}
+button{font:600 .95rem Barlow,sans-serif;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 12px;cursor:pointer}
+button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
+.group{display:flex;gap:4px;align-items:center;color:var(--mute)}
+#stats b{font:700 1.6rem "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums;margin-left:6px}
+#range{position:relative;flex:1;min-height:260px;background:var(--lane);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;display:block}
+#cross{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px;pointer-events:none;background:linear-gradient(#14232d,#14232d) center/2px 100% no-repeat,linear-gradient(#14232d,#14232d) center/100% 2px no-repeat;filter:drop-shadow(0 0 1px #fff)}
+#panel{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;gap:10px;background:var(--lane);opacity:.94}
+#panel[hidden]{display:none}
+#title{font:700 2.6rem/1 "Barlow Condensed",sans-serif}
+#info{max-width:46ch;color:var(--mute);margin:0}
+#start{background:var(--hit);border-color:var(--hit);color:#14232d;font-size:1.15rem;padding:11px 30px}
+body{height:auto;min-height:100%;display:block;padding:0}
+#app{height:100vh;min-height:520px;display:flex;flex-direction:column;gap:10px;padding:12px}
+#after{margin-top:160px;padding:12px;text-align:center;min-height:300px}
+</style>
+</head>
+<body>
+<div id="app">
+<header>
+  <h1>Aim Range</h1>
+  <div class="group" id="mode" aria-label="Drill"><button data-v="grid">Grid</button><button data-v="flick">Flick</button><button data-v="track">Tracking</button></div>
+</header>
+<div class="row">
+  <div class="group" id="time">Time<button data-v="30">30s</button><button data-v="60">60s</button></div>
+  <div class="group" id="size">Targets<button data-v="36">Large</button><button data-v="25">Medium</button><button data-v="15">Small</button></div>
+</div>
+<label class="row">Sensitivity <input id="sens" type="range" min="0.3" max="3" step="0.1" value="1"></label>
+<div id="stats"><span>Time<b id="sT"></b></span><span>Score<b id="sS">0</b></span><span>Accuracy<b id="sA">–</b></span><span>Best<b id="sB">–</b></span></div>
+<main id="range">
+  <canvas id="c" aria-label="Shooting range"></canvas>
+  <div id="cross"></div>
+  <div id="panel"><div id="title" aria-live="polite"></div><p id="info"></p><button id="start">Start drill</button></div>
+</main>
+</div>
+<aside id="after">
+  <p>Advertisements</p>
+  <ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXXXXXXXXXXXXXX" data-ad-slot="SLOT_ID" data-ad-format="auto" data-full-width-responsive="true"></ins>
+  <script>(window.adsbygoogle=window.adsbygoogle||[]).push({});</script>
+  <nav><a href="how-to-play.html" style="color:inherit">How to play</a> | <a href="aim-guide.html" style="color:inherit">Aim guide</a> | <a href="about.html" style="color:inherit">About</a> | <a href="contact.html" style="color:inherit">Contact</a> | <a href="privacy.html" style="color:inherit">Privacy policy</a></nav>
+</aside>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),cv=$('c');
+const about={grid:['Grid','Three targets stay up. Shoot them as fast as you can. Misses cost points.'],flick:['Flick','One target at a time, gone after 1.5 seconds. Misses cost points.'],track:['Tracking','Keep the crosshair on the moving target. No shooting needed.']};
+const help=' Mouse to look, click to shoot, WASD to move, Esc to stop. If your mouse is not captured, or on touch: drag to look, click or tap to shoot.';
+const set={mode:'grid',time:30,size:25},keys={};
+let run=null,bests={},yaw=0,pitch=0,drag=null,kick=0;
+try{bests=JSON.parse(localStorage.getItem('aimFpsBests'))||{}}catch(e){}
+const key=()=>set.mode+set.time+set.size,rand=(a,b)=>a+Math.random()*(b-a),radius=()=>set.size*.015;
+let renderer;
+try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){$('title').textContent='3D could not start';$('info').textContent='Check your connection and that WebGL is enabled, then reload.';$('start').hidden=true;throw e}
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(75,1,.05,100),ray=new THREE.Raycaster();
+scene.background=new THREE.Color(0x9fc3d6);cam.rotation.order='YXZ';cam.position.set(0,2,3);scene.add(cam);
+scene.add(new THREE.HemisphereLight(0xffffff,0x445566,1));
+function box(w,h,d,color,x,y,z,parent=scene){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));m.position.set(x,y,z);parent.add(m);return m}
+box(18,.2,24,0x52656f,0,-.1,-3);box(18,8,.3,0x2d4656,0,4,-13);box(.3,8,24,0x6f8794,-9,4,-3);box(.3,8,24,0x6f8794,9,4,-3);
+const grid=new THREE.GridHelper(18,18,0x9bb1bd,0x6f8794);grid.position.set(0,.01,-4);scene.add(grid);
+const gun=new THREE.Group();cam.add(gun);
+box(.09,.11,.45,0x1c252c,0,0,0,gun);box(.04,.04,.2,0x0d1216,0,.02,-.3,gun);box(.07,.18,.09,0x1c252c,0,-.12,.12,gun);box(.092,.025,.3,0xff7a2f,0,.04,0,gun);
+const flash=box(.07,.07,.07,0xffe08a,0,.02,-.43,gun);flash.visible=false;
+const geo=new THREE.SphereGeometry(1,20,14),mat=new THREE.MeshLambertMaterial({color:0xff6a1a,emissive:0x551800});
+function place(m){let n=0;do{m.position.set(rand(-6,6),rand(.9,4.5),-11)}while(n++<30&&run.targets.some(o=>o!==m&&o.position.distanceTo(m.position)<1.5));m.userData.born=performance.now()}
+function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(cv);
+function clear(){if(run)run.targets.forEach(m=>scene.remove(m));run=null;for(const k in keys)delete keys[k]}
+function unlock(){if(document.pointerLockElement)document.exitPointerLock()}
+function idle(title,info,btn){$('title').textContent=title;$('info').textContent=info;$('start').textContent=btn;$('panel').hidden=false}
+function menu(){clear();unlock();for(const id in set)$(id).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v==set[id]));
+  idle(about[set.mode][0],about[set.mode][1]+help,'Start drill');$('sT').textContent=set.time+'s';$('sS').textContent=0;$('sA').textContent='–';$('sB').textContent=bests[key()]??'–'}
+function lock(){if(!matchMedia('(pointer:fine)').matches||!cv.requestPointerLock)return;try{const p=cv.requestPointerLock();if(p)p.catch(()=>{})}catch(e){}}
+function start(){clear();$('panel').hidden=true;$('start').blur();yaw=pitch=0;cam.position.set(0,2,3);cam.rotation.set(0,0,0);
+  run={left:set.time,targets:[],hits:0,shots:0,on:0,total:0,score:0,vx:3,vy:1,turn:0};
+  for(let i=0;i<(set.mode==='grid'?3:1);i++){const m=new THREE.Mesh(geo,mat);m.scale.setScalar(radius());scene.add(m);run.targets.push(m);place(m)}
+  lock()}
+function aimed(){scene.updateMatrixWorld();ray.setFromCamera({x:0,y:0},cam);const h=ray.intersectObjects(run.targets)[0];return h&&h.object}
+function shoot(){if(!run)return;kick=.08;if(set.mode==='track')return;run.shots++;const m=aimed();
+  if(!m){run.score=Math.max(0,run.score-50);return}
+  run.hits++;run.score+=set.mode==='flick'?100+Math.max(0,Math.round((1500-(performance.now()-m.userData.born))/10)):100;place(m)}
+function accuracy(){const a=set.mode==='track'?run.on/run.total:run.hits/run.shots;return isFinite(a)?Math.round(a*100):null}
+function step(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),v=4*dt,p=cam.position;
+  p.x=Math.max(-6,Math.min(6,p.x+(r*Math.cos(yaw)-f*Math.sin(yaw))*v));p.z=Math.max(-2,Math.min(6,p.z-(f*Math.cos(yaw)+r*Math.sin(yaw))*v));
+  if(set.mode==='track'){const m=run.targets[0],q=m.position;run.turn-=dt;
+    if(run.turn<0){run.vx=rand(-5,5);run.vy=rand(-2,2);run.turn=rand(.5,1.3)}
+    q.x+=run.vx*dt;q.y+=run.vy*dt;if(Math.abs(q.x)>6){run.vx*=-1;q.x=6*Math.sign(q.x)}if(q.y<.9||q.y>4.5){run.vy*=-1;q.y=Math.max(.9,Math.min(4.5,q.y))}
+    run.total+=dt;if(aimed()){run.on+=dt;run.score+=dt*100}}
+  if(set.mode==='flick'&&performance.now()-run.targets[0].userData.born>1500){run.shots++;place(run.targets[0])}
+  run.left-=dt;const a=accuracy();$('sT').textContent=Math.max(0,Math.ceil(run.left))+'s';$('sS').textContent=Math.round(run.score);$('sA').textContent=a==null?'–':a+'%';
+  if(run.left<=0)finish()}
+function finish(){const score=Math.round(run.score),a=accuracy()??0,hits=run.hits,record=score>0&&score>(bests[key()]??0);
+  if(record){bests[key()]=score;try{localStorage.setItem('aimFpsBests',JSON.stringify(bests))}catch(e){}}
+  clear();unlock();$('sB').textContent=bests[key()]??'–';
+  idle((record?'New best: ':'Score: ')+score,'Accuracy '+a+'%.'+(set.mode==='track'?'':' Targets hit: '+hits+'.'),'Run it again')}
+let last=performance.now();
+renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min(.05,(now-last)/1000);last=now;if(run)step(dt);
+  kick=Math.max(0,kick-dt);flash.visible=kick>.04;gun.position.set(.24,-.22,-.55+kick);renderer.render(scene,cam)});
+function look(dx,dy){const k=.0022*$('sens').value;yaw-=dx*k;pitch=Math.max(-1.4,Math.min(1.4,pitch-dy*k));cam.rotation.set(pitch,yaw,0)}
+const locked=()=>document.pointerLockElement===cv;
+document.addEventListener('mousemove',e=>{if(run&&locked())look(e.movementX,e.movementY)});
+cv.addEventListener('pointerdown',e=>{if(!run||e.button)return;if(locked())return shoot();drag={id:e.pointerId,x:e.clientX,y:e.clientY,moved:0};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!run||!drag||e.pointerId!==drag.id||locked())return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.moved+=Math.abs(dx)+Math.abs(dy);look(dx*1.5,dy*1.5)});
+cv.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id){if(drag.moved<8)shoot();drag=null}});
+cv.addEventListener('pointercancel',()=>drag=null);
+let wasLocked=false;
+document.addEventListener('pointerlockchange',()=>{if(wasLocked&&!locked()&&run)menu();wasLocked=locked()});
+addEventListener('keydown',e=>{if(e.key==='Escape')menu();else if(run){keys[e.code]=true}});
+addEventListener('keyup',e=>delete keys[e.code]);
+addEventListener('blur',()=>{for(const k in keys)delete keys[k]});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&run)menu()});
+for(const id in set)$(id).addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;set[id]=id==='mode'?v:+v;menu()});
+$('start').onclick=start;
+menu();
+</script>
+</body>
+</html>
